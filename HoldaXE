@@ -1,0 +1,169 @@
+--[[
+    Script: Giant Simulator: Reborn - Auto Farmer v2.0
+    Credit: Zir_Live
+    Executor: Delta (Recommended)
+    Library: Hydro (Or any library, adjust accordingly)
+    Fitur: Auto Click 2x Speed, Minigames Solver, Auto Farm Orbs, dll.
+]]
+
+-- // Cek Library & Load
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/UI-Libs/main/Hydro.lua"))() -- Ganti dengan Library favoritmu
+
+-- // Variables
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+local ts = game:GetService("TweenService")
+
+-- // UI Window
+local Window = Library:CreateWindow("Giant Simulator | Reborn", Vector2.new(500, 400))
+local MainTab = Window:CreateTab("Auto Farm", "rbxassetid://...") -- Ganti icon
+local MiscTab = Window:CreateTab("Misc", "rbxassetid://...")
+
+-- // State
+local autoFarm = false
+local autoMinigames = false
+local speedHack = false
+
+-- // Function: Teleport / Tween ke Resource Node
+local function tweenToNode(node)
+    if not node or not node:IsA("Part") then return end
+    local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Linear)
+    local tween = ts:Create(hrp, tweenInfo, {CFrame = node.CFrame * CFrame.new(0, 2, 0)})
+    tween:Play()
+    tween.Completed:Wait()
+end
+
+-- // Fitur 1: Auto Click / Farm Orbs (2x Speed = Kecepatan Tween Lebih Cepat)
+local function startAutoFarm()
+    autoFarm = true
+    while autoFarm and task.wait() do
+        local nodes = workspace:FindFirstChild("Scene") and workspace.Scene:FindFirstChild("ResourceNodes1")
+        if not nodes then 
+            task.wait(2) 
+            repeat task.wait() until nodes 
+        end
+        
+        -- Loop Semua Node (Orbs)
+        for _, v in pairs(nodes:GetChildren()) do
+            if not autoFarm then break end
+            if v:IsA("Part") and v:FindFirstChild("Prefab") then
+                -- Simulasi Auto Click 2x Speed (Tween lebih cepat atau double collect)
+                -- Mengambil 2x lebih cepat
+                local speed = 0.2 -- Lebih cepat dari 0.3 standar (2x speed effect)
+                if speedHack then speed = 0.1 end -- Jika speed hack diaktifkan
+                
+                local tweenInfo = TweenInfo.new(speed, Enum.EasingStyle.Linear)
+                local tween = ts:Create(hrp, tweenInfo, {CFrame = v.CFrame * CFrame.new(0, 2, 0)})
+                tween:Play()
+                tween.Completed:Wait()
+                
+                -- Notifikasi Debug (Opsional)
+                -- game.StarterGui:SetCore("SendNotification", { Title = "Auto Click", Text = "Collected Orb", Duration = 0.2 })
+            end
+        end
+    end
+end
+
+-- // Fitur 2: Minigames Solver (Summer Event / Lainnya)
+local function solveMinigames()
+    autoMinigames = true
+    while autoMinigames and task.wait(0.5) do
+        -- Logic berdasarkan event summer
+        -- Cek GUI untuk minigame, misalnya mencari tombol/objek tertentu
+        
+        -- Contoh untuk event "Find the Fish" atau "Click the Chest"
+        local playersGui = player.PlayerGui
+        if playersGui:FindFirstChild("Minigame") then
+            local minigame = playersGui.Minigame
+            -- Cari tombol "Collect" atau "Start"
+            local collectBtn = minigame:FindFirstChild("CollectButton") or minigame:FindFirstChild("Claim")
+            if collectBtn and collectBtn.Visible then
+                collectBtn:Activate()
+                game.StarterGui:SetCore("SendNotification", {
+                    Title = "Minigame Solver",
+                    Text = "Claimed reward!",
+                    Duration = 1
+                })
+            end
+        end
+
+        -- Coba temukan Interactable Object di Workspace (misal: Summer Chest)
+        local summerEvent = workspace:FindFirstChild("SummerEvent")
+        if summerEvent then
+            for _, obj in pairs(summerEvent:GetChildren()) do
+                if obj:IsA("Part") and obj:FindFirstChild("ClickDetector") then
+                    if (hrp.Position - obj.Position).Magnitude < 10 then
+                        obj.ClickDetector:Click()
+                        task.wait(0.2)
+                    else
+                        tweenToNode(obj)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- // Fitur 3: Speed Hack / Auto Click 2x
+local function toggleSpeed()
+    speedHack = not speedHack
+    if speedHack then
+        humanoid.WalkSpeed = 50 -- Set kecepatan jalan
+        humanoid.JumpPower = 80
+        -- Klik 2x speed secara simulation (di handle di auto farm loop via speed variable)
+    else
+        humanoid.WalkSpeed = 16 -- Reset
+        humanoid.JumpPower = 50
+    end
+end
+
+-- // UI - Main Tab
+MainTab:CreateToggle({
+    Name = "Auto Farm [2x Speed]",
+    CurrentValue = false,
+    Flag = "AutoFarm",
+    Callback = function(v)
+        autoFarm = v
+        if v then
+            startAutoFarm()
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Minigames Solver (Summer)",
+    CurrentValue = false,
+    Flag = "Minigames",
+    Callback = function(v)
+        autoMinigames = v
+        if v then
+            solveMinigames()
+        end
+    end
+})
+
+-- // UI - Misc Tab
+MiscTab:CreateToggle({
+    Name = "Toggle Speed / 2x Click Speed",
+    CurrentValue = false,
+    Flag = "SpeedHack",
+    Callback = function(v)
+        toggleSpeed()
+    end
+})
+
+-- // Notifikasi Startup
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Giant Simulator Script",
+    Text = "Credit: Zir_Live | Loaded Succesfully!",
+    Duration = 3
+})
+
+-- // Credits (Jangan dihapus ya biar keren)
+--[[
+    Credit by: Zir_Live
+    Tools: Delta Executor
+    Library: Hydro UI / Any Library
+]]--
